@@ -1,0 +1,158 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="theme-color" content="#f2ecdc"/>
+<meta name="description" content="大乐透最新100期指数衰减统计、BH显著性校正的共现与转移分析、杀号准入审查、开奖时刻八字与确定性六爻推演，每期生成前区5码与后区4码全拖组合。"/>
+<title>玄枢 2.0 · 大乐透百期推演</title>
+<style>
+:root{
+  --paper:#f2ecdc;--paper-2:#eae3d1;--paper-3:#d9d2c2;--ink:#0e2a22;--ink-2:#40564c;--ink-3:#5d6d64;
+  --cinnabar:#c00000;--gold:#f3c13a;--line:rgba(14,42,34,.16);--line-soft:rgba(14,42,34,.09);
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --mono:ui-monospace,"SFMono-Regular","Cascadia Code","Roboto Mono",monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{min-height:100dvh;background:var(--paper);color:var(--ink);font:16px/1.7 var(--sans);-webkit-font-smoothing:antialiased}
+button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:pointer}a{color:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--cinnabar);outline-offset:4px}
+button:disabled{cursor:not-allowed;opacity:.55}.wrap{width:min(1360px,100%);margin:auto;padding-inline:clamp(20px,3vw,32px)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.serif{font-family:var(--serif)}
+.nav{position:sticky;top:0;z-index:20;background:rgba(242,236,220,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-inner{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:12px;font-family:var(--serif);font-weight:700;letter-spacing:.12em}
+.seal{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--cinnabar);color:var(--cinnabar);font-size:18px;transform:rotate(-3deg)}
+.nav-links{display:flex;gap:28px;font-size:14px;color:var(--ink-2)}.nav-links a{padding:12px 0;transition:color .18s}.nav-links a:hover{color:var(--cinnabar)}
+.live{font:12px var(--mono);letter-spacing:.08em;display:flex;align-items:center;gap:8px}.live:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cinnabar);animation:pulse 1.8s infinite}
+.hero{position:relative;display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(32px,5vw,72px);padding-block:clamp(56px,8vw,104px);align-items:center;overflow:hidden}
+.kicker{display:flex;align-items:center;gap:12px;font:12px var(--mono);letter-spacing:.1em;color:var(--cinnabar);text-transform:uppercase}.kicker:before{content:"";width:32px;height:1px;background:currentColor}
+h1{font:700 clamp(40px,5.2vw,72px)/1.16 var(--serif);letter-spacing:-.03em;margin:20px 0 24px;max-width:none}
+.lede{max-width:36rem;color:var(--ink-2);font-size:17px}.lede strong{color:var(--ink);font-weight:600}
+.countdown{display:flex;gap:8px;margin-top:36px}.count-cell{min-width:78px;padding:12px 14px;border-top:1px solid var(--ink);border-bottom:1px solid var(--line)}
+.count-cell b{display:block;font:500 27px var(--mono)}.count-cell span{font-size:12px;color:var(--ink-3)}
+.hero-orbit{position:absolute;width:430px;height:430px;left:37%;top:2%;opacity:.07;pointer-events:none;animation:spin 50s linear infinite;z-index:-1}
+.pick-card{position:relative;background:var(--ink);color:var(--paper);padding:clamp(24px,3vw,36px);border-radius:4px;box-shadow:0 16px 50px -32px rgba(14,42,34,.65)}
+.pick-top{display:flex;justify-content:space-between;align-items:start;gap:16px;padding-bottom:24px;border-bottom:1px solid rgba(242,236,220,.2)}
+.pick-issue{font:12px var(--mono);letter-spacing:.12em;color:var(--gold)}.pick-title{font:600 25px var(--serif);margin-top:6px}.window-tag{font:11px var(--mono);border:1px solid rgba(242,236,220,.28);padding:5px 8px;white-space:nowrap}
+.zone{margin-top:24px}.zone-label{display:flex;justify-content:space-between;font-size:13px;color:#c9c3b2;margin-bottom:12px}.balls{display:flex;flex-wrap:wrap;gap:10px}.ball{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:600 18px var(--mono);flex:none}
+.front-ball{background:var(--cinnabar);color:#fff}.back-ball{background:var(--gold);color:var(--ink)}
+.pick-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px;padding-top:20px;border-top:1px solid rgba(242,236,220,.2)}
+.pick-meta b{display:block;font:500 17px var(--mono);color:var(--paper)}.pick-meta span{font-size:11px;color:#c9c3b2}
+.actions{display:flex;gap:10px;margin-top:26px}.btn{min-height:44px;padding:10px 18px;border:1px solid var(--ink);background:transparent;color:var(--ink);transition:transform .18s,background .18s,color .18s}
+.btn:hover{transform:translateY(-2px)}.btn-primary{background:var(--gold);border-color:var(--gold);color:var(--ink);flex:1}.btn-ghost-dark{color:var(--paper);border-color:rgba(242,236,220,.4)}.btn-ghost-dark:hover{background:rgba(242,236,220,.08)}
+.section{padding-block:clamp(52px,7vw,84px);border-top:1px solid var(--line)}.section-head{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:32px}
+h2{font:600 clamp(28px,3vw,40px)/1.25 var(--serif);letter-spacing:-.02em}h3{font:600 20px var(--serif)}.section-note{max-width:34rem;color:var(--ink-2);font-size:14px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line)}.metric{padding:24px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.metric b{display:block;font:500 clamp(24px,3vw,34px) var(--mono);letter-spacing:-.04em}.metric span{font-size:13px;color:var(--ink-2)}
+.oracle-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line)}.oracle{background:var(--paper);padding:clamp(24px,3vw,36px)}
+.pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:24px 0}.pillar{text-align:center;padding:16px 4px;background:var(--paper-2)}.pillar small{display:block;font-size:11px;color:var(--ink-3);margin-bottom:6px}.pillar b{font:600 clamp(22px,3vw,32px) var(--serif);letter-spacing:.08em}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.tag{font-size:12px;padding:4px 10px;border:1px solid var(--line);color:var(--ink-2)}.tag.hot{border-color:var(--cinnabar);color:var(--cinnabar)}
+.hex-lines{display:grid;gap:9px;margin:24px 0;max-width:270px}.yao{height:12px;display:flex;gap:16px;align-items:center;position:relative}.yao i{display:block;height:4px;background:var(--ink);flex:1}.yao.yin i:first-child{margin-right:34px}.yao.moving:after{content:"○";position:absolute;right:-34px;color:var(--cinnabar);font-size:15px}
+.hex-caption{display:flex;justify-content:space-between;gap:16px;font-size:14px}.hex-caption b{font-family:var(--serif);font-size:22px}.muted{color:var(--ink-2)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-bottom:24px}.tab{min-height:44px;padding:10px 18px;border:0;border-bottom:2px solid transparent;background:none;color:var(--ink-2);white-space:nowrap}.tab:hover{color:var(--ink)}.tab[aria-selected=true]{color:var(--cinnabar);border-bottom-color:var(--cinnabar)}
+.tab-panel{display:none}.tab-panel.active{display:block}.data-list{display:grid;grid-template-columns:repeat(2,1fr);gap:0 40px}.data-row{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line-soft);font-size:14px}.data-row b{font:500 15px var(--mono)}.rank{color:var(--ink-3);font:12px var(--mono);margin-right:12px}
+.freq-grid{display:grid;grid-template-columns:repeat(35,1fr);gap:5px;align-items:end;min-height:180px;margin:32px 0 12px}.freq-item{display:grid;grid-template-rows:110px 24px 20px;gap:4px;text-align:center;align-items:end}.bar-wrap{height:110px;display:flex;align-items:end;justify-content:center}.bar{width:min(18px,70%);background:var(--ink);min-height:3px;transition:height .3s var(--ease)}.freq-item.picked .bar{background:var(--cinnabar)}.freq-item label{font:12px var(--mono)}.freq-item small{font:10px var(--mono);color:var(--ink-3)}
+.back-freq{grid-template-columns:repeat(12,1fr);max-width:720px}.legend{display:flex;gap:20px;font-size:12px;color:var(--ink-2)}.legend i{display:inline-block;width:10px;height:10px;background:var(--ink);margin-right:6px}.legend .red{background:var(--cinnabar)}
+.history-tools{display:flex;align-items:center;gap:16px}.table-wrap{border-top:1px solid var(--ink)}.draw-row{display:grid;grid-template-columns:110px 130px 1fr;gap:20px;align-items:center;padding:15px 0;border-bottom:1px solid var(--line-soft)}.draw-row.head{font-size:12px;color:var(--ink-3);padding:10px 0}.mini-balls{display:flex;gap:7px;flex-wrap:wrap}.mini-ball{font:12px var(--mono);min-width:28px;height:28px;padding:0 5px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center}.mini-ball.b{border-color:var(--gold);background:rgba(243,193,58,.22)}.draw-row.latest{background:rgba(192,0,0,.035)}
+.repeat-priors{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:-8px 0 36px;border-top:1px solid var(--ink);border-bottom:1px solid var(--line)}.repeat-prior{padding:18px 0}.repeat-prior b{font:600 16px var(--serif)}.repeat-prior p{margin-top:6px;font-size:13px;color:var(--ink-2)}.window-row{display:grid;grid-template-columns:54px 1fr auto;gap:10px;margin-top:8px;font:12px var(--mono);color:var(--ink-2)}.window-row span:first-child{color:var(--ink);font-weight:600}.window-row span:last-child{text-align:right;white-space:nowrap}
+.correction-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px}.correction-grid>div{min-width:0}.hit-summary{display:flex;gap:32px;padding:22px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--line)}.hit-summary b{display:block;font:500 34px var(--mono);color:var(--cinnabar);white-space:nowrap}.hit-summary span{font-size:12px;color:var(--ink-2);white-space:nowrap}.correction-reasons{margin-top:20px;display:grid;gap:10px}.correction-reasons p{font-size:14px;color:var(--ink-2);padding-left:18px;position:relative}.correction-reasons p:before{content:"";position:absolute;left:0;top:.75em;width:6px;height:1px;background:var(--cinnabar)}.weight-list{margin-top:16px}.weight-row{display:grid;grid-template-columns:110px 1fr 90px;gap:12px;padding:10px 0;border-bottom:1px solid var(--line-soft);font-size:13px}.weight-row b{font:13px var(--mono)}.weight-row span:last-child{text-align:right;font-family:var(--mono);color:var(--cinnabar)}
+.update-band{background:var(--ink);color:var(--paper)}.update-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:56px;align-items:center}.update-band .muted{color:#c9c3b2}.update-steps{display:grid;gap:0}.update-step{display:grid;grid-template-columns:90px 1fr;gap:18px;padding:16px 0;border-bottom:1px solid rgba(242,236,220,.16);font-size:14px}.update-step b{font:13px var(--mono);color:var(--gold)}
+.reason-list{display:grid;gap:12px;margin-top:20px}.reason{display:grid;grid-template-columns:36px 1fr;gap:14px;font-size:13px;color:var(--ink-2)}.reason b{font:600 17px var(--mono);color:var(--cinnabar)}
+details{border-top:1px solid var(--line);padding-top:16px;margin-top:24px}summary{cursor:pointer;min-height:44px;font-weight:600}details p{color:var(--ink-2);font-size:14px;margin:8px 0}
+footer{padding:36px 0 48px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-2)}.footer-top{display:flex;justify-content:space-between;gap:24px}.disclaimer{max-width:70ch;margin-top:16px}.status{font-size:13px;color:var(--ink-2);min-height:24px}.error{padding:16px;border:1px solid var(--cinnabar);color:var(--cinnabar);margin:20px 0}
+.locked>.nav,.locked>main,.locked>footer{display:none}body:not(.locked) .login-gate{display:none}
+.login-gate{min-height:100dvh;display:grid;place-items:center;padding:24px}.login-form{width:min(420px,100%);border-top:2px solid var(--ink);padding-top:32px}.login-form>.seal{margin-bottom:32px}.login-form h1{font-size:38px;margin:16px 0 8px}.login-form label{display:block;font-size:13px;color:var(--ink-2);margin:20px 0 6px}.login-form input{width:100%;height:48px;border:1px solid var(--line);background:rgba(255,255,255,.25);color:var(--ink);font:18px var(--mono);padding:0 14px;border-radius:0}.login-form input:focus{outline:2px solid var(--cinnabar);outline-offset:2px}.login-submit{width:100%;background:var(--ink);color:var(--paper);margin-top:26px}.login-submit:hover{background:#173c31}.login-error{min-height:26px;color:var(--cinnabar);font-size:13px;margin-top:12px}.logout-btn{min-height:44px;border:0;background:none;color:var(--ink-2);font-size:13px;text-decoration:underline;text-underline-offset:4px}.logout-btn:hover{color:var(--cinnabar)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(192,0,0,0)}}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.hero-orbit{left:45%;top:0}.pick-card{max-width:620px}.metrics{grid-template-columns:repeat(2,1fr)}.oracle-grid,.update-grid,.correction-grid,.repeat-priors{grid-template-columns:1fr}.freq-grid{grid-template-columns:repeat(12,1fr);row-gap:16px}.back-freq{grid-template-columns:repeat(12,1fr)}.nav-links{display:none}.data-list{grid-template-columns:1fr}.draw-row{grid-template-columns:90px 1fr}.draw-row>*:nth-child(2){display:none}.draw-row.head>*:nth-child(2){display:none}}
+@media(max-width:480px){.nav-inner{gap:12px}.brand{letter-spacing:.06em}.live{display:none}.hero{padding-top:44px}.pick-top{flex-direction:column}.pick-title{margin-top:10px}.count-cell{min-width:0;flex:1;padding:10px}.count-cell b{font-size:22px}.ball{width:44px;height:44px}.pick-meta{gap:6px}.actions{flex-direction:column}.freq-grid{grid-template-columns:repeat(7,1fr)}.back-freq{grid-template-columns:repeat(6,1fr)}.footer-top{flex-direction:column}.section-head{align-items:start;flex-direction:column}.draw-row{gap:10px}.data-row{grid-template-columns:1fr;gap:4px}.window-row{grid-template-columns:50px 1fr;gap:4px 8px}.window-row span:last-child{grid-column:2;text-align:left}.weight-row{grid-template-columns:84px 1fr 54px;gap:8px}.weight-row b{font-size:11px;overflow-wrap:anywhere}.hit-summary{gap:20px}.mini-balls{gap:4px}.mini-ball{min-width:26px;height:26px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+<script src="https://www.kimi.com/sdk-seed.js" defer="" data-kimi-disable-watermark="false" data-kimi-analytics="true"></script></head>
+<body class="locked">
+<section class="login-gate" id="login-gate" aria-label="登录">
+  <form class="login-form" id="login-form">
+    <span class="seal">玄</span>
+    <div class="kicker">PRIVATE ACCESS</div>
+    <h1>玄枢 · 大乐透</h1>
+    <p class="muted">输入账号和密码进入百期推演。</p>
+    <label for="username">账号</label><input id="username" name="username" type="text" inputmode="numeric" autocomplete="username" required=""/>
+    <label for="password">密码</label><input id="password" name="password" type="password" inputmode="numeric" autocomplete="current-password" required=""/>
+    <button class="btn login-submit" type="submit">进入网站</button>
+    <p class="login-error" id="login-error" role="alert"></p>
+  </form>
+</section>
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a aria-label="返回顶部" class="brand" href="#top"><span class="seal">玄</span><span>玄枢 · 大乐透</span></a>
+    <nav class="nav-links" aria-label="页面导航"><a href="#pick">当期推演</a><a href="#oracle">时刻命局</a><a href="#stats">百期数据</a><a href="#audit">显著性审查</a><a href="#correction">回测更正</a><a href="#history">开奖记录</a></nav>
+    <div style="display:flex;align-items:center;gap:18px"><span class="live">2.0 · 衰减加权窗</span><button class="logout-btn" id="logout-btn" type="button">退出</button></div>
+  </div>
+</header>
+<main id="top">
+  <div id="loading" class="wrap" role="status" style="padding:80px 0">正在读取最新100期数据……</div>
+  <div id="app" hidden="">
+    <section class="wrap hero" id="pick">
+      <svg class="hero-orbit" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="82" fill="none" stroke="currentColor"></circle><circle cx="100" cy="100" r="62" fill="none" stroke="currentColor"></circle><g fill="currentColor" font-size="12" text-anchor="middle"><text x="100" y="15">乾</text><text x="160" y="45">兑</text><text x="185" y="105">离</text><text x="160" y="165">震</text><text x="100" y="192">巽</text><text x="40" y="165">坎</text><text x="15" y="105">艮</text><text x="40" y="45">坤</text></g><circle cx="100" cy="100" r="27" fill="none" stroke="currentColor"></circle><path d="M100 73a27 27 0 0 1 0 54 13.5 13.5 0 0 1 0-27 13.5 13.5 0 0 0 0-27" fill="currentColor"></path></svg>
+      <div>
+        <div class="kicker" id="next-label"></div>
+        <h1>以时刻立命，<br/>以百期落子。</h1>
+        <p class="lede">2.0 版：每期开奖后<strong>只保留最新100期</strong>，改用<strong>指数衰减权重</strong>（λ=0.98，最新一期权重是100期前的7.4倍）重算频次、共现、跨期带出与位次；所有"常见组合"必须过 <strong>BH 多重检验校正</strong>才允许声称显著；再以开奖日 <strong>21:25 亥时</strong>确定性排八字、起新卦，命理影响硬封顶 ±5%。旧局不沿用，数据不留痕。</p>
+        <div class="countdown" id="countdown" aria-label="距下期开奖倒计时"></div>
+      </div>
+      <article class="pick-card" aria-label="当期推荐号码">
+        <div class="pick-top"><div><div class="pick-issue" id="card-issue"></div><h2 class="pick-title">本期 5 + 4 全拖</h2></div><span class="window-tag" id="card-window"></span></div>
+        <div class="zone"><div class="zone-label"><span>前区 · 5码</span><span id="front-shape"></span></div><div class="balls" id="front-balls"></div></div>
+        <div class="zone"><div class="zone-label"><span>后区 · 4码全拖</span><span>C(4,2) = 6注</span></div><div class="balls" id="back-balls"></div></div>
+        <div class="pick-meta"><div><b id="bet-count">6 注</b><span>基本投注</span></div><div><b id="bet-cost">12 元</b><span>不追加</span></div><div><b id="repeat-count"></b><span>含上期重号</span></div></div>
+        <div class="actions"><button class="btn btn-primary" id="copy-btn" type="button">复制这组号码</button><button class="btn btn-ghost-dark" id="refresh-btn" type="button">刷新数据</button></div>
+        <p id="action-status" role="status" style="font-size:12px;color:#c9c3b2;margin-top:12px;min-height:20px"></p>
+      </article>
+    </section>
+
+    <section class="wrap" aria-label="数据概况"><div class="metrics" id="metrics"></div></section>
+
+    <section class="wrap section" id="oracle">
+      <div class="section-head"><div><div class="kicker">BIRTH MOMENT / 每期重排</div><h2>开奖的「生辰」与当期的卦</h2></div><p class="section-note">大乐透每周一、三、六开奖，21:00停售、21:25直播。21:25属亥时，四柱因此固定到时；下一期日期变化，整局随之重排。</p></div>
+      <div class="oracle-grid"><article class="oracle" id="bazi-panel"></article><article class="oracle" id="hex-panel"></article></div>
+      <details><summary>为什么要同时看八字、卦象和统计？</summary><p>开奖时刻定「命」：决定当期五行的喜忌方向；摇卦定「机」：决定体用与动爻结构；100期数据定「迹」：在每类五行候选中决定具体落点。三者都是每期重置的计算层，而不是沿用一组固定号码。</p><p>后区4个号码全部为拖码，按C(4,2)两两组合：共6注，基本投注12元，追加18元。页面不设胆码，四个后区号码同等参与组合。</p></details>
+    </section>
+
+    <section class="wrap section" id="stats">
+      <div class="section-head"><div><div class="kicker">ROLLING 100 / 数据层</div><h2>不只看冷热，还看号码之间</h2></div><p class="section-note" id="stats-note"></p></div>
+      <div class="repeat-priors" id="repeat-priors"></div>
+      <h3>前区频次（指数衰减 λ=0.98）</h3><div class="freq-grid" id="front-freq" aria-label="前区35个号码百期衰减频次"></div>
+      <div class="legend"><span><i></i>其他号码</span><span><i class="red"></i>本期入选</span><span>柱为衰减频次，柱下为原始次数；越近的开奖权重越高</span></div>
+      <h3 style="margin-top:40px">后区频次（指数衰减 λ=0.98）</h3><div class="freq-grid back-freq" id="back-freq" aria-label="后区12个号码百期衰减频次"></div>
+      <div style="margin-top:48px"><div class="tabs" role="tablist" aria-label="统计维度"><button class="tab" role="tab" aria-selected="true" aria-controls="panel-pairs" id="tab-pairs" data-tab="pairs">两两共现</button><button class="tab" role="tab" aria-selected="false" aria-controls="panel-trans" id="tab-trans" data-tab="trans">跨期带出</button><button class="tab" role="tab" aria-selected="false" aria-controls="panel-pos" id="tab-pos" data-tab="pos">位次落点</button><button class="tab" role="tab" aria-selected="false" aria-controls="panel-reason" id="tab-reason" data-tab="reason">入选理由</button></div>
+        <div class="tab-panel active" id="panel-pairs" role="tabpanel" aria-labelledby="tab-pairs"><div class="data-list" id="pairs-list"></div></div>
+        <div class="tab-panel" id="panel-trans" role="tabpanel" aria-labelledby="tab-trans"><div class="data-list" id="trans-list"></div></div>
+        <div class="tab-panel" id="panel-pos" role="tabpanel" aria-labelledby="tab-pos"><div class="data-list" id="pos-list"></div></div>
+        <div class="tab-panel" id="panel-reason" role="tabpanel" aria-labelledby="tab-reason"><div class="reason-list" id="reason-list"></div></div>
+      </div>
+    </section>
+
+    <section class="wrap section" id="audit">
+      <div class="section-head"><div><div class="kicker">SIGNIFICANCE / 先证伪，再采信</div><h2>显著性审查与杀号准入</h2></div><p class="section-note">1.x 版的"常见组合"和"排除号"大多是随机噪声。2.0 版把每一条规律先送上审判席：Fisher 精确检验 + BH 多重校正（q=0.10），过不了校正的一律标注"与随机无差异"；杀号规则须通过 500 次置换检验 + 真实回测双门槛才能生效。</p></div>
+      <div class="metrics" id="audit-metrics"></div>
+      <div class="oracle-grid" style="margin-top:40px"><article class="oracle"><h3>共现与转移检验</h3><p class="muted" style="margin-top:10px" id="audit-sig-copy"></p><div class="weight-list" id="audit-pairs"></div></article><article class="oracle"><h3>杀号规则审查</h3><p class="muted" style="margin-top:10px" id="kill-note"></p><div class="weight-list" id="kill-list"></div></article></div>
+    </section>
+
+    <section class="wrap section" id="correction">
+      <div class="section-head"><div><div class="kicker">BACKTEST / 自我更正</div><h2>先复盘偏离，再算下一期</h2></div><p class="section-note" id="correction-status"></p></div>
+      <div id="correction-panel"></div>
+    </section>
+
+    <section class="wrap section" id="history">
+      <div class="section-head"><div><div class="kicker">DRAW ARCHIVE / 仅留百期</div><h2>最近开奖与100期窗口</h2></div><div class="history-tools"><button class="btn" id="history-btn" type="button" aria-expanded="false">展开全部100期</button></div></div>
+      <div class="table-wrap" id="history-table"></div>
+    </section>
+
+    <section class="section update-band"><div class="wrap update-grid"><div><div class="kicker" style="color:var(--gold)">ENGINE 2.0 / 开奖后重算</div><h2>每期都是新的一局</h2><p class="muted" style="margin-top:18px;max-width:42rem" id="update-copy"></p><p class="status" id="generated-at" style="margin-top:20px;color:#c9c3b2"></p></div><div class="update-steps"><div class="update-step"><b>21:25</b><span>周一、三、六直播开奖；以此亥时排盘、摇卦（确定性种子，同期必同卦）</span></div><div class="update-step"><b>开奖后</b><span>本地管道读取官方号码，删除最老一期，凑齐100期衰减窗</span></div><div class="update-step"><b>检验</b><span>共现/转移 Fisher 精确检验 + BH 校正；杀号规则过置换检验才准入</span></div><div class="update-step"><b>登记</b><span>下期预测连同参数快照预登记，开奖后只核对、不调参</span></div></div></div></section>
+  </div>
+  <div id="fatal" class="wrap" hidden=""></div>
+</main>
+<footer><div class="wrap"><div class="footer-top"><span class="serif" style="font-size:20px;color:var(--ink)">玄枢 2.0 · 大乐透百期推演</span><a href="https://www.lottery.gov.cn/kj/kjlb.html?dlt" rel="noopener" style="text-decoration:underline" target="_blank">中国体彩网开奖信息 ↗</a></div><p class="disclaimer">历史统计与传统文化推演均无预测效力。每注一等奖概率约2142万分之一，仅供娱乐研究，不构成购彩建议。请理性购彩、量力而行，未满18周岁不得购买彩票。</p></div></footer>
+<script type="module" src="./src/main.js"></script>
+
+
+</body></html>
