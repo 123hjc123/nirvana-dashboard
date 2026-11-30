@@ -425,6 +425,47 @@ def constrained_sample(S, kill_set, draws, seed_text, zone, med):
             best, best_pen = combo, pen
     return best
 
+# ---------- 官方奖级结算（2026 现行：奖池 8 亿以下档） ----------
+PRIZE_FIXED = {(5, 0): 5000, (4, 2): 300, (4, 1): 150, (3, 2): 150,
+               (3, 1): 15, (2, 2): 15, (3, 0): 5, (2, 1): 5, (1, 2): 5, (0, 2): 5}
+PRIZE_POOL = {(5, 2): "一等奖", (5, 1): "二等奖"}
+
+def settle(front5, back4, actual_f, actual_b):
+    """5+4 全拖 = 6 注，按官方奖级表结算 → (固定奖金, 浮动奖列表)"""
+    af, ab = set(actual_f), set(actual_b)
+    total, pool = 0, []
+    for bp in itertools.combinations(back4, 2):
+        f, b = len(set(front5) & af), len(set(bp) & ab)
+        if (f, b) in PRIZE_POOL:
+            pool.append(PRIZE_POOL[(f, b)])
+        else:
+            total += PRIZE_FIXED.get((f, b), 0)
+    return total, pool
+
+def retro_predictions(all_draws, n=100):
+    """对展示窗内每期：用其前 ≤100 期训练，生成统计骨架版回溯预测并结算。
+    不含命理微调（影响 ≤±5%），页面如实披露。"""
+    bazi0 = dict(favorable=[], unfavorable=[])
+    gua0 = dict(gongElement="", lineElements=[], shiYao=None, yingYao=None, moving=[])
+    out = {}
+    for i in range(n):
+        train = all_draws[i + 1: i + 101]
+        if len(train) < 60:          # 训练窗太浅则不给预测（诚实优先）
+            continue
+        target = all_draws[i]
+        Sf, *_ = build_scores(train, bazi0, gua0, [], [], "front")
+        f5 = constrained_sample(Sf, set(), train, f"retroF|{target['issue']}", "front",
+                                sum_median_decaded(train))
+        Sb, *_ = build_scores(train, bazi0, gua0, [], [], "back")
+        b4 = constrained_sample(Sb, set(), train, f"retroB|{target['issue']}", "back", None)
+        prize, pool = settle(f5, b4, target["front"], target["back"])
+        out[target["issue"]] = dict(front=f5, back=b4,
+                                    frontHit=len(set(f5) & set(target["front"])),
+                                    backHit=max((len(set(bp) & set(target["back"]))
+                                                 for bp in itertools.combinations(b4, 2)), default=0),
+                                    prize=prize, pool=pool)
+    return out
+
 # ---------- 主流程 ----------
 def main():
     ap = argparse.ArgumentParser()
@@ -435,8 +476,9 @@ def main():
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
-    draws = json.load(open(args.draws, encoding="utf-8"))     # 新→旧 100 期
-    assert len(draws) == 100
+    all_draws = json.load(open(args.draws, encoding="utf-8"))   # 新→旧，可多于100期
+    assert len(all_draws) >= 100
+    draws = all_draws[:100]                                      # 展示/统计窗：最新100期
     latest = draws[0]
     bazi = load_bazi(args.bazi)
     gua = load_sixyao(args.sixyao)
@@ -534,6 +576,15 @@ def main():
     dec_f_r = {str(n): round(dec_f[n], 2) for n in dec_f}
     dec_b_r = {str(n): round(dec_b[n], 2) for n in dec_b}
 
+    # 百期回溯预测 + 官方奖级结算（统计骨架版，不含命理微调）
+    retro = retro_predictions(all_draws, n=100)
+    retro_total = sum(r["prize"] for r in retro.values())
+    retro_pool = sum(len(r["pool"]) for r in retro.values())
+    retro_summary = dict(count=len(retro), spend=12 * len(retro), prize=retro_total,
+                         poolHits=retro_pool,
+                         returnRate=round(retro_total / (12 * len(retro)) * 100, 1) if retro else 0,
+                         note="回溯预测为统计骨架版（不含命理微调，影响≤±5%）；奖金按现行官方奖级表（奖池8亿以下档）结算")
+
     # 六爻前端结构（兼容旧版）
     changed_lines = list(gua["lines"])
     for p in gua["moving"]: changed_lines[p - 1] ^= 1
@@ -609,6 +660,7 @@ def main():
                           front={str(n): round(v["delta"], 4) for n, v in sorted(vec_f.items())},
                           note="命理信号只做候选间的 tie-breaker，永远不能推翻统计评分"),
         disclaimer="历史统计与传统文化推演均无预测效力。每注一等奖概率约2142万分之一，仅供娱乐研究，请理性购彩。",
+        retro=dict(summary=retro_summary, byIssue=retro),
     )
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     json.dump(out, open(args.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -616,6 +668,7 @@ def main():
     print("front:", front, "back:", back, "sum:", sum(front))
     print("sig pairs:", sig_pair_count, "/", len(pairs_f), " sig trans:", sig_trans_count, "/", len(trans))
     print("kill rules admitted:", len(kill_list))
+    print(f"retro: {retro_summary['count']}期 结算 {retro_summary['prize']}元 返奖率 {retro_summary['returnRate']}%")
     print("gua:", gua["name"], "->", gua["changedName"], "moving:", gua["moving"])
 
 if __name__ == "__main__":

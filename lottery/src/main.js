@@ -104,7 +104,33 @@ function renderAudit(data) {
 
 function renderHistory() {
   const rows = historyOpen ? state.draws : state.draws.slice(0, 8);
-  $("history-table").innerHTML = `<div class="draw-row head"><span>期号</span><span>开奖日期</span><span>开奖号码</span></div>` + rows.map((d, i) => `<div class="draw-row ${i===0?'latest':''}"><span class="mono">${d.issue}${i===0?' · 最新':''}</span><span class="mono">${d.date}</span><div class="mini-balls">${d.front.map(n=>`<span class="mini-ball">${pad(n)}</span>`).join("")}${d.back.map(n=>`<span class="mini-ball b">${pad(n)}</span>`).join("")}</div></div>`).join("");
+  const retro = (state.retro && state.retro.byIssue) || {};
+  const head = `<div class="draw-row head"><span>期号</span><span>开奖日期</span><span>开奖号码</span><span class="pred-col">回溯预测</span><span class="pred-col">命中</span><span class="pred-col">奖金</span></div>`;
+  const body = rows.map((d, i) => {
+    const actual = `<div class="mini-balls">${d.front.map(n=>`<span class="mini-ball">${pad(n)}</span>`).join("")}${d.back.map(n=>`<span class="mini-ball b">${pad(n)}</span>`).join("")}</div>`;
+    const r = retro[d.issue];
+    let predHtml, hitHtml, prizeHtml;
+    if (r) {
+      const af = new Set(d.front), ab = new Set(d.back);
+      predHtml = `<div class="mini-balls pred-col">${r.front.map(n=>`<span class="mini-ball${af.has(n)?" hit":""}">${pad(n)}</span>`).join("")}${r.back.map(n=>`<span class="mini-ball b${ab.has(n)?" hit":""}">${pad(n)}</span>`).join("")}</div>`;
+      hitHtml = `<span class="mono pred-col">前${r.frontHit}·后${r.backHit}</span>`;
+      const pool = r.pool && r.pool.length ? `<b style="color:var(--cinnabar)">${r.pool.join("+")}</b>` : "";
+      prizeHtml = `<span class="mono pred-col">${r.prize > 0 ? `<b style="color:var(--cinnabar)">¥${r.prize}</b>` : "¥0"}${pool}</span>`;
+    } else {
+      predHtml = `<span class="mono muted pred-col">—</span>`;
+      hitHtml = `<span class="mono muted pred-col">—</span>`;
+      prizeHtml = `<span class="mono muted pred-col">—</span>`;
+    }
+    return `<div class="draw-row ${i===0?'latest':''}"><span class="mono">${d.issue}${i===0?' · 最新':''}</span><span class="mono">${d.date}</span>${actual}${predHtml}${hitHtml}${prizeHtml}</div>`;
+  }).join("");
+  $("history-table").innerHTML = head + body;
+  const s = state.retro && state.retro.summary;
+  const sumEl = $("retro-summary");
+  if (sumEl) {
+    sumEl.textContent = s
+      ? `近${s.count}期回溯实测：投入 ${s.spend} 元，固定奖金 ${s.prize} 元${s.poolHits ? `，浮动奖命中 ${s.poolHits} 次` : ""}，返奖率 ${s.returnRate}%（官方均值约 51%）。${s.note}`
+      : "";
+  }
   $("history-btn").textContent = historyOpen ? "收起开奖记录" : "展开全部100期";
   $("history-btn").setAttribute("aria-expanded", String(historyOpen));
 }

@@ -9,19 +9,22 @@ import argparse, datetime, json, subprocess, sys, urllib.request
 from pathlib import Path
 
 API = ("https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry"
-       "?gameNo=85&provinceId=0&pageSize=100&isVerify=1&pageNo=1")
+       "?gameNo=85&provinceId=0&pageSize=100&isVerify=1&pageNo={page}")
 
-def fetch_draws():
-    req = urllib.request.Request(API, headers={
-        "User-Agent": "Mozilla/5.0", "Referer": "https://www.lottery.gov.cn/"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        data = json.load(r)
-    rows = data["value"]["list"]
-    draws = [dict(issue=r["lotteryDrawNum"], date=r["lotteryDrawTime"],
-                  front=[int(x) for x in r["lotteryDrawResult"].split()[:5]],
-                  back=[int(x) for x in r["lotteryDrawResult"].split()[5:]])
-             for r in rows]
-    assert len(draws) == 100, f"官方接口返回 {len(draws)} 期，期望 100"
+def fetch_draws(pages=2):
+    """抓最近 200 期（前 100 期进入统计窗，后 100 期供回溯预测的训练窗）"""
+    draws = []
+    for page in range(1, pages + 1):
+        req = urllib.request.Request(API.format(page=page), headers={
+            "User-Agent": "Mozilla/5.0", "Referer": "https://www.lottery.gov.cn/"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            data = json.load(r)
+        rows = data["value"]["list"]
+        draws += [dict(issue=r["lotteryDrawNum"], date=r["lotteryDrawTime"],
+                       front=[int(x) for x in r["lotteryDrawResult"].split()[:5]],
+                       back=[int(x) for x in r["lotteryDrawResult"].split()[5:]])
+                  for r in rows]
+    assert len(draws) == 100 * pages, f"官方接口返回 {len(draws)} 期，期望 {100 * pages}"
     return draws
 
 def main():
