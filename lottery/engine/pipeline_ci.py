@@ -54,10 +54,22 @@ def main():
                                           f"超级大乐透第{next_issue}期开奖号码之象"),
               open(engine / "sixyao_ci.json", "w", encoding="utf-8"), ensure_ascii=False)
 
+    # 回溯预测用的逐期命理缓存（全真命理版：展示窗每期真实八字+六爻）
+    retro_cache = {}
+    for t in draws[:100]:
+        retro_cache[t["issue"]] = dict(
+            bazi=oracle_ci.build_bazi_json(t["date"], "21:25"),
+            sixyao=oracle_ci.build_sixyao_json(t["issue"], t["date"], "21:25",
+                                               f"超级大乐透第{t['issue']}期开奖号码之象"))
+    json.dump(retro_cache, open(engine / "retro_oracle_cache.json", "w", encoding="utf-8"),
+              ensure_ascii=False)
+    print(f"[ci] 回溯命理缓存 {len(retro_cache)} 期已生成")
+
     cmd = [sys.executable, str(engine / "pipeline.py"),
            "--draws", str(engine / "draws.json"),
            "--bazi", str(engine / "bazi_ci.json"),
            "--sixyao", str(engine / "sixyao_ci.json"),
+           "--retro-oracle", str(engine / "retro_oracle_cache.json"),
            "--out", str(site_data)]
     if site_data.exists():
         cmd += ["--prev", str(site_data)]   # 读取旧预测做回测（读取早于写入，安全）

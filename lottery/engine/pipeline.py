@@ -17,6 +17,7 @@ FRONT_MAX, BACK_MAX = 35, 12
 FRONT_PICK, BACK_PICK = 5, 4
 W = dict(F=0.40, P=0.20, T=0.15, R=0.10, H=0.10, C=0.05)   # 合成权重（冻结值，见规格书第九章）
 ORACLE_CAP = 0.05
+ORACLE_SCALE = 6.0         # 命理强度因子（2026-12-01 版主决策：6×，有效封顶 ±30%；双窗回测显示各档差异在噪声带内，此为研究性选择）
 
 GAN_EL = dict(zip("甲乙丙丁戊己庚辛壬癸", "木木火火土土金金水水"))
 ZHI_EL = dict(zip("子丑寅卯辰巳午未申酉戌亥", "水土木木土火火土金金土水"))
@@ -229,8 +230,9 @@ def kill_rule_audit(draws):
     return kill_list, report
 
 # ---------- L3 命理层 ----------
-def load_bazi(path):
-    d = json.load(open(path, encoding="utf-8"))["bazi"]
+def load_bazi_obj(d):
+    """从已解析的 bazi JSON 对象构建命理结构"""
+    d = d["bazi"]
     z = d["siZhu"]
     pillars = [z["year"]["gan"] + z["year"]["zhi"], z["month"]["gan"] + z["month"]["zhi"],
                z["day"]["gan"] + z["day"]["zhi"], z["hour"]["gan"] + z["hour"]["zhi"]]
@@ -260,8 +262,11 @@ def load_bazi(path):
                 missing=missing, favorable=favorable, unfavorable=unfavorable,
                 relations=relations, note=note)
 
-def load_sixyao(path):
-    d = json.load(open(path, encoding="utf-8"))
+def load_bazi(path):
+    return load_bazi_obj(json.load(open(path, encoding="utf-8")))
+
+def load_sixyao_obj(d):
+    """从已解析的六爻 JSON 对象构建卦结构"""
     data = d["data"]
     snap = data["snapshot_text"]
     import re
@@ -296,12 +301,15 @@ def load_sixyao(path):
                 lineElements=line_els,
                 summary=snap.split("[卦辞与断语]")[0].split("[六爻与动爻]")[0].strip().splitlines()[-1])
 
+def load_sixyao(path):
+    return load_sixyao_obj(json.load(open(path, encoding="utf-8")))
+
 def oracle_vector(bazi, gua, decayed, mx):
     """命理 → 号码倾向向量（每项带理由，总量硬封顶 ±5%）"""
     vec = {}
     def add(n, delta, why):
         cur = vec.setdefault(n, dict(delta=0.0, why=[]))
-        cur["delta"] += delta; cur["why"].append(why)
+        cur["delta"] += delta * ORACLE_SCALE; cur["why"].append(why)
     for n in range(1, mx + 1):
         e = heluo(n)
         if e in bazi["favorable"]:   add(n, +0.03, f"喜用·{e}")
@@ -326,11 +334,12 @@ def oracle_vector(bazi, gua, decayed, mx):
     for p in gua["moving"]:
         if p <= len(ranked):
             add(ranked[p - 1], +0.01, f"动爻居第{p}位")
-    # 封顶
+    # 封顶（随强度因子等比放大）
+    cap = ORACLE_CAP * ORACLE_SCALE
     for n, v in vec.items():
-        if abs(v["delta"]) > ORACLE_CAP:
-            v["delta"] = math.copysign(ORACLE_CAP, v["delta"])
-            v["why"].append(f"封顶±{int(ORACLE_CAP*100)}%")
+        if abs(v["delta"]) > cap:
+            v["delta"] = math.copysign(cap, v["delta"])
+            v["why"].append(f"封顶±{int(cap*100)}%")
     return vec, mode
 
 # ---------- L4 合成层 ----------
@@ -442,9 +451,9 @@ def settle(front5, back4, actual_f, actual_b):
             total += PRIZE_FIXED.get((f, b), 0)
     return total, pool
 
-def retro_predictions(all_draws, n=100):
-    """对展示窗内每期：用其前 ≤100 期训练，生成统计骨架版回溯预测并结算。
-    不含命理微调（影响 ≤±5%），页面如实披露。"""
+def retro_predictions(all_draws, n=100, oracle_cache=None):
+    """对展示窗内每期：用其前 ≤100 期训练，生成回溯预测并结算。
+    oracle_cache 提供每期真实八字+六爻（全真命理版）；缺省则为统计骨架版。"""
     bazi0 = dict(favorable=[], unfavorable=[])
     gua0 = dict(gongElement="", lineElements=[], shiYao=None, yingYao=None, moving=[])
     out = {}
@@ -453,10 +462,14 @@ def retro_predictions(all_draws, n=100):
         if len(train) < 60:          # 训练窗太浅则不给预测（诚实优先）
             continue
         target = all_draws[i]
-        Sf, *_ = build_scores(train, bazi0, gua0, [], [], "front")
+        bazi, gua = bazi0, gua0
+        if oracle_cache and target["issue"] in oracle_cache:
+            oc = oracle_cache[target["issue"]]
+            bazi, gua = load_bazi_obj(oc["bazi"]), load_sixyao_obj(oc["sixyao"])
+        Sf, *_ = build_scores(train, bazi, gua, [], [], "front")
         f5 = constrained_sample(Sf, set(), train, f"retroF|{target['issue']}", "front",
                                 sum_median_decaded(train))
-        Sb, *_ = build_scores(train, bazi0, gua0, [], [], "back")
+        Sb, *_ = build_scores(train, bazi, gua, [], [], "back")
         b4 = constrained_sample(Sb, set(), train, f"retroB|{target['issue']}", "back", None)
         prize, pool = settle(f5, b4, target["front"], target["back"])
         out[target["issue"]] = dict(front=f5, back=b4,
@@ -473,6 +486,7 @@ def main():
     ap.add_argument("--bazi", required=True)
     ap.add_argument("--sixyao", required=True)
     ap.add_argument("--prev", default=None, help="上一版 latest.json（用于回测其预测）")
+    ap.add_argument("--retro-oracle", default=None, help="回溯预测用的逐期命理缓存 JSON（全真命理版）")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
@@ -576,14 +590,20 @@ def main():
     dec_f_r = {str(n): round(dec_f[n], 2) for n in dec_f}
     dec_b_r = {str(n): round(dec_b[n], 2) for n in dec_b}
 
-    # 百期回溯预测 + 官方奖级结算（统计骨架版，不含命理微调）
-    retro = retro_predictions(all_draws, n=100)
+    # 百期回溯预测 + 官方奖级结算
+    retro_oracle = json.load(open(args.retro_oracle, encoding="utf-8")) if args.retro_oracle else None
+    retro = retro_predictions(all_draws, n=100, oracle_cache=retro_oracle)
     retro_total = sum(r["prize"] for r in retro.values())
     retro_pool = sum(len(r["pool"]) for r in retro.values())
+    eff_cap = ORACLE_CAP * ORACLE_SCALE
+    retro_note = (f"回溯预测使用每期真实八字+六爻（与线上同一引擎同一种子规则），命理强度 {ORACLE_SCALE:.0f}×（±{int(eff_cap*100)}% 封顶）；"
+                  if retro_oracle else
+                  "回溯预测为统计骨架版（不含命理微调）；")
+    retro_note += "奖金按现行官方奖级表（奖池8亿以下档）结算"
     retro_summary = dict(count=len(retro), spend=12 * len(retro), prize=retro_total,
                          poolHits=retro_pool,
                          returnRate=round(retro_total / (12 * len(retro)) * 100, 1) if retro else 0,
-                         note="回溯预测为统计骨架版（不含命理微调，影响≤±5%）；奖金按现行官方奖级表（奖池8亿以下档）结算")
+                         oracleScale=ORACLE_SCALE, note=retro_note)
 
     # 六爻前端结构（兼容旧版）
     changed_lines = list(gua["lines"])
@@ -613,7 +633,7 @@ def main():
             nextIssue=next_issue, nextDate=next_date.isoformat(), nextTime="21:25",
             nextWeekday=WEEKDAYS[next_date.weekday()],
             schedule="静态发布：每期开奖后由本地2.0管道重算并发布新版本",
-            engine="玄枢2.0（指数衰减λ=0.98 · BH多重校正 · 杀号准入制 · 命理±5%封顶 · 预登记回测）",
+            engine=f"玄枢2.0（指数衰减λ=0.98 · BH多重校正 · 杀号准入制 · 命理{ORACLE_SCALE:.0f}×±{int(eff_cap*100)}%封顶 · 预登记回测）",
         ),
         latest=dict(issue=latest["issue"], date=latest["date"], front=latest["front"], back=latest["back"]),
         draws=draws,
@@ -632,7 +652,7 @@ def main():
             pendingIssue=next_issue,
             weights=dict(frequency=W["F"], position=W["P"], transition=W["T"],
                          repeat=W["R"], sumTarget=W["H"], pair=W["C"],
-                         oracleCap=ORACLE_CAP, decayLambda=LAMBDA),
+                         oracleCap=eff_cap, decayLambda=LAMBDA),
             status=f"第{next_issue}期预测已预登记（参数冻结，开奖后只核对不调参）",
             latestBacktest=backtest,
             historyCount=1 if backtest else 0),
@@ -656,7 +676,7 @@ def main():
                           frontPairsTested=len(pairs_f), frontPairsSignificant=sig_pair_count,
                           transitionsTested=len(trans), transitionsSignificant=sig_trans_count,
                           note="显著性经 Benjamini–Hochberg 校正；未通过校正的「常见组合」是随机噪声的必然产物"),
-        oracleVector=dict(cap=ORACLE_CAP, mode=mode_f,
+        oracleVector=dict(cap=eff_cap, mode=mode_f,
                           front={str(n): round(v["delta"], 4) for n, v in sorted(vec_f.items())},
                           note="命理信号只做候选间的 tie-breaker，永远不能推翻统计评分"),
         disclaimer="历史统计与传统文化推演均无预测效力。每注一等奖概率约2142万分之一，仅供娱乐研究，请理性购彩。",
