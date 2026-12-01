@@ -26,7 +26,7 @@ PALACES = {
         ("兑","离","泽火革"),("震","离","雷火丰"),("坤","离","地火明夷"),("坤","坎","地水师")],
  "艮": [("艮","艮","艮为山"),("艮","离","山火贲"),("艮","乾","山天大畜"),("艮","兑","山泽损"),
         ("离","兑","火泽睽"),("乾","兑","天泽履"),("巽","兑","风泽中孚"),("巽","艮","风山渐")],
- "震": [("震","震","震为雷"),("震","坤","雷地豫"),("震","坎","雷水解"),("震","巽","雷风恒"),
+ "震": [("震","震","震为雷"),("震","坤","地雷豫"),("震","坎","雷水解"),("震","巽","雷风恒"),
         ("坤","巽","地风升"),("坎","巽","水风井"),("兑","巽","泽风大过"),("兑","震","泽雷随")],
  "巽": [("巽","巽","巽为风"),("巽","乾","风天小畜"),("巽","离","风火家人"),("巽","震","风雷益"),
         ("乾","震","天雷无妄"),("离","震","火雷噬嗑"),("艮","震","山雷颐"),("艮","巽","山风蛊")],
@@ -34,7 +34,7 @@ PALACES = {
         ("艮","坎","山水蒙"),("巽","坎","风水涣"),("乾","坎","天水讼"),("乾","离","天火同人")],
  "坤": [("坤","坤","坤为地"),("坤","震","地雷复"),("坤","兑","地泽临"),("坤","乾","地天泰"),
         ("震","乾","雷天大壮"),("兑","乾","泽天夬"),("坎","乾","水天需"),("坎","坤","水地比")],
- "兑": [("兑","兑","兑为泽"),("兑","坎","泽水困"),("兑","坤","泽地萃"),("兑","艮","泽山咸"),
+ "兑": [("兑","兑","兑为泽"),("兑","坎","泽水困"),("兑","坤","地泽萃"),("兑","艮","泽山咸"),
         ("坎","艮","水山蹇"),("坤","艮","地山谦"),("震","艮","雷山小过"),("震","兑","雷泽归妹")],
 }
 SHI_SEQ = [6, 1, 2, 3, 4, 5, 4, 3]
@@ -106,6 +106,14 @@ def build_sixyao_json(issue, date_str, time_str, question):
     y, m, dd = map(int, date_str.split("-"))
     hh, mm = map(int, time_str.split(":"))
     lunar = Solar.fromYmdHms(y, m, dd, hh, mm, 0).getLunar()
+    descs = {cur_code: {"name": g["name"][2:] if len(g["name"]) > 2 else g["name"],
+                        "abrname": g["name"][:2], "desc": f"{g['name']} {upper}上{lower}下"}}
+    if has_moving and chg_code != cur_code:
+        chg_upper = trigram_of([l["value"] for l in changed[3:]])
+        chg_lower = trigram_of([l["value"] for l in changed[:3]])
+        descs[chg_code] = {"name": cg["name"][2:] if len(cg["name"]) > 2 else cg["name"],
+                           "abrname": cg["name"][:2],
+                           "desc": f"{cg['name']} {chg_upper}上{chg_lower}下"}
     snap = (f"[卦象]\n本卦：{g['name']}  {g['gong']}宫{gong_el}\n"
             f"之卦(变卦)：{'无动爻,卦不变' if not has_moving else cg['name']}\n"
             f"[六爻与动爻]\n" +
@@ -118,12 +126,7 @@ def build_sixyao_json(issue, date_str, time_str, question):
             "nongli": {"month": lunar.getMonthInChinese() + "月", "day": lunar.getDayInChinese()},
             "current_code": cur_code, "changed_code": chg_code,
             "lines": named_lines,
-            "descriptions": {
-                cur_code: {"name": g["name"][2:] if len(g["name"]) > 2 else g["name"],
-                           "abrname": g["name"][:2], "desc": f"{g['name']} {upper}上{lower}下"},
-                chg_code: {"name": cg["name"][2:] if len(cg["name"]) > 2 else cg["name"],
-                           "abrname": cg["name"][:2], "desc": f"{cg['name']} 变"},
-            },
+            "descriptions": descs,
             "snapshot_text": snap,
         },
     }
