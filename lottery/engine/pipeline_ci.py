@@ -10,9 +10,11 @@ from pathlib import Path
 
 API = ("https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry"
        "?gameNo=85&provinceId=0&pageSize=100&isVerify=1&pageNo={page}")
+API_500 = "https://datachart.500.com/dlt/history/newinc/history.php?start={start}&end={end}"
+NEED = 200          # 前 100 期统计窗 + 后 100 期回溯训练窗
 
-def fetch_draws(pages=2):
-    """抓最近 200 期（前 100 期进入统计窗，后 100 期供回溯预测的训练窗）"""
+def _fetch_sporttery(pages=2):
+    """中国体彩网官方接口（境内 IP 可用；对境外机房 IP 返回 567 拦截）"""
     draws = []
     for page in range(1, pages + 1):
         req = urllib.request.Request(API.format(page=page), headers={
@@ -24,8 +26,39 @@ def fetch_draws(pages=2):
                        front=[int(x) for x in r["lotteryDrawResult"].split()[:5]],
                        back=[int(x) for x in r["lotteryDrawResult"].split()[5:]])
                   for r in rows]
-    assert len(draws) == 100 * pages, f"官方接口返回 {len(draws)} 期，期望 {100 * pages}"
     return draws
+
+def _fetch_500():
+    """500彩票网数据频道（对 GitHub 境外 runner 友好的备份源）"""
+    import re
+    req = urllib.request.Request(API_500.format(start="00001", end="99999"), headers={
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        html = r.read().decode("gb18030", errors="replace")
+    draws = []
+    for row in re.findall(r'<tr class="t_tr1">(.*?)</tr>', html, re.S):
+        cells = [c.strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
+        if len(cells) < 16 or not cells[1].isdigit():
+            continue
+        draws.append(dict(issue=cells[1], date=cells[15],
+                          front=[int(x) for x in cells[2:7]],
+                          back=[int(x) for x in cells[7:9]]))
+    draws.sort(key=lambda d: d["issue"], reverse=True)   # 新→旧
+    return draws
+
+def fetch_draws():
+    """多源容错抓取最近 200 期，全部失败则抛错（响警报优于静默不更新）"""
+    errors = []
+    for name, fn in (("sporttery", _fetch_sporttery), ("500.com", _fetch_500)):
+        try:
+            draws = fn()[:NEED]
+            assert len(draws) >= NEED, f"仅 {len(draws)} 期，期望 ≥{NEED}"
+            print(f"[ci] 数据源 {name} 成功：{draws[0]['issue']}—{draws[-1]['issue']} 共 {len(draws)} 期")
+            return draws
+        except Exception as e:
+            print(f"[ci] 数据源 {name} 失败：{e}")
+            errors.append(f"{name}: {e}")
+    raise RuntimeError("全部数据源失败：" + " | ".join(errors))
 
 def main():
     ap = argparse.ArgumentParser()
