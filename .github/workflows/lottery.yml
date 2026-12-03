@@ -2,7 +2,7 @@ name: lottery-dlt
 on:
   schedule:
     # 大乐透每周一/三/六 21:25 开奖；次日 09:17 北京时间 = 01:17 UTC 重算
-    - cron: '17 1 * * 2,4,7'
+    - cron: '17 1 * * 2,4,0'
   workflow_dispatch:
 permissions:
   contents: write
@@ -22,5 +22,5 @@ jobs:
         run: |
           git config user.name "nirvana-bot"
           git config user.email "nirvana-bot@users.noreply.github.com"
-          git add lottery/data/latest.json lottery/engine/draws.json lottery/engine/bazi_ci.json lottery/engine/sixyao_ci.json
+          git add lottery/data/latest.json lottery/engine/draws.json lottery/engine/bazi_ci.json lottery/engine/sixyao_ci.json lottery/engine/retro_oracle_cache.json
           git diff --cached --quiet && echo "no change" || (git commit -m "lottery: recompute $(date -u +%F)" && git push)
